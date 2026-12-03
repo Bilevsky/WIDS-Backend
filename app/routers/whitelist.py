@@ -15,7 +15,7 @@ from app.schemas import (
 router = APIRouter(prefix="/whitelist", tags=["whitelist"])
 
 
-# ---------- Точки доступа ----------
+# Точки доступа 
 async def get_ap_or_404(session: AsyncSession, ap_id: int) -> WhitelistAP:
     ap = await session.get(WhitelistAP, ap_id)
     if ap is None:

@@ -126,3 +126,44 @@ class TelemetryBatch(BaseModel):
 
 class TelemetryAccepted(BaseModel):
     accepted: int
+
+    # Инциденты
+IncidentType = Literal["EVIL_TWIN", "DEAUTH_FLOOD", "ROGUE_DEVICE"]
+IncidentSeverity = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+IncidentStatus = Literal["NEW", "IN_PROGRESS", "RESOLVED", "FALSE_POSITIVE"]
+
+
+class IncidentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: str
+    severity: str
+    status: str
+    source_mac: str
+    x: float | None
+    y: float | None
+    details: dict | None
+    occurrences: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class IncidentStatusUpdate(BaseModel):
+    status: IncidentStatus
+
+
+class CommentCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    # Автор указывается вручную. 
+    author: str = Field(default="anonymous", max_length=50)
+
+
+class CommentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    incident_id: int
+    author: str
+    text: str
+    created_at: datetime
