@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Incident, Sensor, WhitelistAP, WhitelistDevice
 from app.redis_client import redis
+from app.triangulation import locate_mac
 
 logger = logging.getLogger("wids.detection")
 
@@ -60,11 +61,21 @@ async def register_incident(
             session.add(incident)
         else:
             incident.occurrences += 1
-            incident.details = details
         await session.commit()
         await session.refresh(incident)
     return incident, created
 
+async def try_locate(session: AsyncSession, incident: Incident) -> None:
+    """Если координаты еще не известны, пробует рассчитать их и сохранить в инцидент."""
+    position = await locate_mac(session, incident.source_mac)
+    if position is None:
+        return  # сенсоров пока меньше трех, попробуем при следующей пачке
+    incident.x, incident.y = position
+    await session.commit()
+    logger.warning(
+        "Инцидент #%s: источник примерно в точке (%.1f, %.1f)",
+        incident.id, incident.x, incident.y,
+    )
 
 async def run_rules(session: AsyncSession, sensor: Sensor, events: list[dict]) -> None:
     """Проверяет пачку событий по всем правилам и создаёт инциденты."""
@@ -124,3 +135,5 @@ async def run_rules(session: AsyncSession, sensor: Sensor, events: list[dict]) -
         incident, created = await register_incident(session, type_, severity, mac, details)
         if created:
             logger.warning("Новый инцидент #%s %s от %s", incident.id, type_, mac)
+        if incident.x is None:
+            await try_locate(session, incident)

@@ -1,15 +1,13 @@
 import logging
 
-from app.detection import run_rules
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_session, rate_limited_sensor
+from app.detection import run_rules
 from app.models import Sensor, TelemetryEvent
 from app.schemas import TelemetryAccepted, TelemetryBatch
-
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 

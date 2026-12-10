@@ -17,6 +17,10 @@ WIDS Backend (Wireless Intrusion Detection System) Серверная платф
 - Запустить проект: docker compose up --build
 - Запустить эмулятор сенсоров: docker compose exec app python emulator/emulator.py
 
+## Тесты
+
+docker compose exec app pytest -v
+
 ## Применить миграцию
 
 docker compose exec app alembic upgrade head
@@ -53,3 +57,9 @@ docker compose exec app alembic upgrade head
 - Повторные срабатывания не плодят инциденты: пока инцидент открыт, растёт его счётчик occurrences.
 - API инцидентов (/incidents): список с фильтрами, смена статуса (NEW, IN_PROGRESS`, RESOLVED, FALSE_POSITIVE), комментарии.
 - Проверка правил: docker compose exec app python emulator/test_rules.py <API_KEY> <evil_twin|downgrade|deauth|rogue>
+
+Триангуляция, сценарии атак, тесты
+- Модуль app/triangulation.py: RSSI переводится в расстояние по модели затухания, координаты источника считаются методом наименьших квадратов. Если MAC услышали 3 и более сенсора, координаты x, y сохраняются в карточку инцидента.
+- Эмулятор умеет атаки: python emulator/emulator.py --attack <evil_twin|deauth|rogue> [--pos X Y] [--duration СЕК].
+- Повторные срабатывания только увеличивают occurrences, подробности первого обнаружения (details) не перезаписываются.
+- Тесты pytest (tests/): правила детекции, расчет координат, API инцидентов, защита телеметрии. Работают в отдельной БД wids_test.
