@@ -1,8 +1,4 @@
 import time
-
-from app.config import settings
-from app.redis_client import redis
-
 from collections.abc import AsyncGenerator
 
 from fastapi import Depends, HTTPException
@@ -10,8 +6,10 @@ from fastapi.security import APIKeyHeader
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import SessionLocal
 from app.models import Sensor
+from app.redis_client import redis
 from app.security import hash_api_key
 
 api_key_header = APIKeyHeader(name="X-API-Key")
