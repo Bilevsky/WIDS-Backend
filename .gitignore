@@ -8,3 +8,4 @@ emulator/sensors.json
 .vscode
 .pytest_cache/
 .ruff_cache/
+notifier/.venv/

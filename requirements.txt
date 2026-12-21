@@ -5,3 +5,6 @@ asyncpg
 alembic
 pydantic-settings
 redis
+PyJWT
+python-multipart
+httpx

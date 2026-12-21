@@ -155,8 +155,6 @@ class IncidentStatusUpdate(BaseModel):
 
 class CommentCreate(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
-    # Автор указывается вручную. 
-    author: str = Field(default="anonymous", max_length=50)
 
 
 class CommentRead(BaseModel):
@@ -167,3 +165,57 @@ class CommentRead(BaseModel):
     author: str
     text: str
     created_at: datetime
+
+# Пользователи и авторизация
+Role = Literal["Admin", "Analyst", "Viewer"]
+
+
+class UserCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(min_length=8, max_length=128)
+    role: Role = "Viewer"
+
+
+class UserUpdate(BaseModel):
+    role: Role | None = None
+    is_active: bool | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    role: str
+    is_active: bool
+    created_at: datetime
+
+
+class TokenPair(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+# Оповещения
+class AlertRead(BaseModel):
+    id: int
+    incident_id: int
+    type: str
+    severity: str
+    source_mac: str
+    x: float | None
+    y: float | None
+    title: str
+    message: str
+    created_at: datetime
+
+
+class AlertFeed(BaseModel):
+    last_id: int
+    alerts: list[AlertRead]

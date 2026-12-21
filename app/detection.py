@@ -6,6 +6,7 @@ from collections import Counter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.alerts import alert_about
 from app.models import Incident, Sensor, WhitelistAP, WhitelistDevice
 from app.redis_client import redis
 from app.triangulation import locate_mac
@@ -137,3 +138,5 @@ async def run_rules(session: AsyncSession, sensor: Sensor, events: list[dict]) -
             logger.warning("Новый инцидент #%s %s от %s", incident.id, type_, mac)
         if incident.x is None:
             await try_locate(session, incident)
+        if created:
+            await alert_about(incident)  # оповещаем только о новых инцидентах
