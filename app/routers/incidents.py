@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import require_analyst, require_viewer
 from app.deps import get_session
-from app.models import Incident, IncidentComment
+from app.models import Incident, IncidentComment, User
 from app.schemas import (
     CommentCreate,
     CommentRead,
@@ -15,7 +16,7 @@ from app.schemas import (
     normalize_mac,
 )
 
-router = APIRouter(prefix="/incidents", tags=["incidents"])
+router = APIRouter(prefix="/incidents", tags=["incidents"], dependencies=[Depends(require_viewer)])
 
 
 async def get_incident_or_404(session: AsyncSession, incident_id: int) -> Incident:
@@ -57,7 +58,7 @@ async def get_incident(incident_id: int, session: AsyncSession = Depends(get_ses
     return await get_incident_or_404(session, incident_id)
 
 
-@router.patch("/{incident_id}/status", response_model=IncidentRead)
+@router.patch("/{incident_id}/status", response_model=IncidentRead, dependencies=[Depends(require_analyst)])
 async def update_status(
     incident_id: int,
     data: IncidentStatusUpdate,
@@ -74,10 +75,13 @@ async def update_status(
 async def add_comment(
     incident_id: int,
     data: CommentCreate,
+    user: User = Depends(require_analyst),
     session: AsyncSession = Depends(get_session),
 ):
     incident = await get_incident_or_404(session, incident_id)
-    comment = IncidentComment(incident_id=incident.id, author=data.author, text=data.text)
+    comment = IncidentComment(
+        incident_id=incident.id, user_id=user.id, author=user.username, text=data.text
+    )
     session.add(comment)
     await session.commit()
     await session.refresh(comment)

@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import require_admin, require_viewer
 from app.deps import get_current_sensor, get_session
 from app.models import Sensor
 from app.schemas import SensorCreate, SensorCreated, SensorRead, SensorUpdate
@@ -18,7 +19,7 @@ async def get_sensor_or_404(session: AsyncSession, sensor_id: int) -> Sensor:
     return sensor
 
 
-@router.post("", response_model=SensorCreated, status_code=201)
+@router.post("", response_model=SensorCreated, status_code=201, dependencies=[Depends(require_admin)])
 async def create_sensor(data: SensorCreate, session: AsyncSession = Depends(get_session)):
     api_key = generate_api_key()
     sensor = Sensor(
@@ -38,7 +39,7 @@ async def create_sensor(data: SensorCreate, session: AsyncSession = Depends(get_
     return SensorCreated(**SensorRead.model_validate(sensor).model_dump(), api_key=api_key)
 
 
-@router.get("", response_model=list[SensorRead])
+@router.get("", response_model=list[SensorRead], dependencies=[Depends(require_viewer)])
 async def list_sensors(session: AsyncSession = Depends(get_session)):
     result = await session.execute(select(Sensor).order_by(Sensor.id))
     return result.scalars().all()
@@ -51,12 +52,12 @@ async def read_me(sensor: Sensor = Depends(get_current_sensor)):
     return sensor
 
 
-@router.get("/{sensor_id}", response_model=SensorRead)
+@router.get("/{sensor_id}", response_model=SensorRead, dependencies=[Depends(require_viewer)])
 async def get_sensor(sensor_id: int, session: AsyncSession = Depends(get_session)):
     return await get_sensor_or_404(session, sensor_id)
 
 
-@router.patch("/{sensor_id}", response_model=SensorRead)
+@router.patch("/{sensor_id}", response_model=SensorRead, dependencies=[Depends(require_admin)])
 async def update_sensor(
     sensor_id: int, data: SensorUpdate, session: AsyncSession = Depends(get_session)
 ):
@@ -72,7 +73,7 @@ async def update_sensor(
     return sensor
 
 
-@router.post("/{sensor_id}/rotate-key", response_model=SensorCreated)
+@router.post("/{sensor_id}/rotate-key", response_model=SensorCreated, dependencies=[Depends(require_admin)])
 async def rotate_key(sensor_id: int, session: AsyncSession = Depends(get_session)):
     """Выдать сенсору новый ключ (старый перестаёт работать)."""
     sensor = await get_sensor_or_404(session, sensor_id)
@@ -83,7 +84,7 @@ async def rotate_key(sensor_id: int, session: AsyncSession = Depends(get_session
     return SensorCreated(**SensorRead.model_validate(sensor).model_dump(), api_key=api_key)
 
 
-@router.delete("/{sensor_id}", status_code=204)
+@router.delete("/{sensor_id}", status_code=204, dependencies=[Depends(require_admin)])
 async def delete_sensor(sensor_id: int, session: AsyncSession = Depends(get_session)):
     sensor = await get_sensor_or_404(session, sensor_id)
     try:

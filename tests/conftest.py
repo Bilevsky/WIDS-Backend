@@ -5,7 +5,7 @@ from sqlalchemy.engine import make_url
 
 TEST_DB_NAME = "wids_test"
 
-# Подменяем настройки до импорта приложения: тесты идут в отдельную БД и Redis db 1
+# Подменяем настройки ДО импорта приложения: тесты идут в отдельную БД и Redis db 1
 _original = make_url(os.environ["DATABASE_URL"])
 ADMIN_DSN = _original.set(drivername="postgresql").render_as_string(hide_password=False)
 os.environ["DATABASE_URL"] = _original.set(database=TEST_DB_NAME).render_as_string(
@@ -13,23 +13,30 @@ os.environ["DATABASE_URL"] = _original.set(database=TEST_DB_NAME).render_as_stri
 )
 os.environ["REDIS_URL"] = urlparse(os.environ["REDIS_URL"])._replace(path="/1").geturl()
 
-import asyncpg  # noqa: E402
-import httpx  # noqa: E402
-import pytest_asyncio  # noqa: E402
-from sqlalchemy import text  # noqa: E402
+# Безопасные значения для тестов: свой секрет, быстрые пароли
+os.environ["JWT_SECRET"] = "test-secret-for-pytest-only-" + "x" * 32
+os.environ["PASSWORD_ITERATIONS"] = "1000"
+os.environ["ADMIN_PASSWORD"] = ""
+os.environ["ALERT_MIN_SEVERITY"] = "CRITICAL"
 
-from app import models  # noqa: E402, F401  (регистрирует таблицы)
-from app.config import settings  # noqa: E402
-from app.db import Base, engine  # noqa: E402
-from app.main import app  # noqa: E402
-from app.redis_client import redis  # noqa: E402
+import asyncpg
+import httpx
+import pytest_asyncio
+from sqlalchemy import text
+
+from app import models  # noqa: F401  (регистрирует таблицы)
+from app.config import settings
+from app.db import Base, engine
+from app.main import app
+from app.redis_client import redis
+from tests.helpers import access_token_for, create_user
 
 SENSOR_POSITIONS = [("sensor-1", 0, 0), ("sensor-2", 10, 0), ("sensor-3", 5, 8)]
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
 async def prepare_database():
-    # Защита: тесты ни при каких условиях не должны трогать рабочие данные
+    # Защита: тесты не должны трогать рабочие данные
     assert settings.database_url.endswith(f"/{TEST_DB_NAME}")
     assert settings.redis_url.endswith("/1")
 
@@ -62,10 +69,29 @@ async def clean_state(prepare_database):
 
 
 @pytest_asyncio.fixture
-async def client():
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
-        yield c
+async def make_client():
+    """Фабрика клиентов. make_client() без роли это аноним, make_client("Analyst") входит под ролью."""
+    opened = []
+
+    async def factory(role: str | None = None, username: str | None = None):
+        headers = {}
+        if role:
+            user = await create_user(username or f"{role.lower()}-user", role)
+            headers = {"Authorization": f"Bearer {access_token_for(user['id'])}"}
+        transport = httpx.ASGITransport(app=app)
+        c = httpx.AsyncClient(transport=transport, base_url="http://test", headers=headers)
+        opened.append(c)
+        return c
+
+    yield factory
+    for c in opened:
+        await c.aclose()
+
+
+@pytest_asyncio.fixture
+async def client(make_client):
+    """Клиент под администратором: так продолжают работать тесты прошлых недель."""
+    return await make_client("Admin", "admin")
 
 
 @pytest_asyncio.fixture

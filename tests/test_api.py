@@ -46,9 +46,10 @@ async def test_comments(client, sensors, whitelist):
     incident_id = (await get_incidents(client))[0]["id"]
 
     r = await client.post(
-        f"/incidents/{incident_id}/comments", json={"text": "Проверил", "author": "student"}
+        f"/incidents/{incident_id}/comments", json={"text": "Проверил"}
     )
     assert r.status_code == 201
+    assert r.json()["author"] == "admin"
     r = await client.get(f"/incidents/{incident_id}/comments")
     assert [c["text"] for c in r.json()] == ["Проверил"]
 

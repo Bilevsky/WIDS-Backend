@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import require_admin, require_viewer
 from app.deps import get_session
 from app.models import WhitelistAP, WhitelistDevice
 from app.schemas import (
@@ -12,7 +13,7 @@ from app.schemas import (
     WhitelistDeviceRead,
 )
 
-router = APIRouter(prefix="/whitelist", tags=["whitelist"])
+router = APIRouter(prefix="/whitelist", tags=["whitelist"], dependencies=[Depends(require_viewer)])
 
 
 # Точки доступа 
@@ -23,7 +24,7 @@ async def get_ap_or_404(session: AsyncSession, ap_id: int) -> WhitelistAP:
     return ap
 
 
-@router.post("/aps", response_model=WhitelistAPRead, status_code=201)
+@router.post("/aps", response_model=WhitelistAPRead, status_code=201, dependencies=[Depends(require_admin)])
 async def create_ap(data: WhitelistAPCreate, session: AsyncSession = Depends(get_session)):
     exists = await session.execute(
         select(WhitelistAP).where(
@@ -50,7 +51,7 @@ async def get_ap(ap_id: int, session: AsyncSession = Depends(get_session)):
     return await get_ap_or_404(session, ap_id)
 
 
-@router.patch("/aps/{ap_id}", response_model=WhitelistAPRead)
+@router.patch("/aps/{ap_id}", response_model=WhitelistAPRead, dependencies=[Depends(require_admin)])
 async def update_ap(
     ap_id: int, data: WhitelistAPUpdate, session: AsyncSession = Depends(get_session)
 ):
@@ -62,7 +63,7 @@ async def update_ap(
     return ap
 
 
-@router.delete("/aps/{ap_id}", status_code=204)
+@router.delete("/aps/{ap_id}", status_code=204, dependencies=[Depends(require_admin)])
 async def delete_ap(ap_id: int, session: AsyncSession = Depends(get_session)):
     ap = await get_ap_or_404(session, ap_id)
     await session.delete(ap)
@@ -70,7 +71,7 @@ async def delete_ap(ap_id: int, session: AsyncSession = Depends(get_session)):
 
 
 # Корпоративные устройства
-@router.post("/devices", response_model=WhitelistDeviceRead, status_code=201)
+@router.post("/devices", response_model=WhitelistDeviceRead, status_code=201, dependencies=[Depends(require_admin)])
 async def create_device(
     data: WhitelistDeviceCreate, session: AsyncSession = Depends(get_session)
 ):
@@ -92,7 +93,7 @@ async def list_devices(session: AsyncSession = Depends(get_session)):
     return result.scalars().all()
 
 
-@router.delete("/devices/{device_id}", status_code=204)
+@router.delete("/devices/{device_id}", status_code=204, dependencies=[Depends(require_admin)])
 async def delete_device(device_id: int, session: AsyncSession = Depends(get_session)):
     device = await session.get(WhitelistDevice, device_id)
     if device is None:
