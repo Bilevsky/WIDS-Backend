@@ -219,3 +219,61 @@ class AlertRead(BaseModel):
 class AlertFeed(BaseModel):
     last_id: int
     alerts: list[AlertRead]
+
+# Аналитика
+class OverviewStats(BaseModel):
+    events_total: int
+    events_last_hour: int
+    unique_macs: int
+    avg_rssi: float | None
+    sensors_total: int
+    sensors_active: int
+    incidents_total: int
+    incidents_open: int
+    incidents_by_status: dict[str, int]
+    incidents_by_type: dict[str, int]
+    incidents_by_severity: dict[str, int]
+
+
+class TopMac(BaseModel):
+    mac: str
+    events: int
+    sensors_seen: int
+    avg_rssi: float
+    max_rssi: int
+    min_rssi: int
+    first_seen: datetime
+    last_seen: datetime
+    known: bool  # есть ли MAC в белом списке
+
+
+class HourBucket(BaseModel):
+    hour: int
+    incidents: int
+    detections: int  # сумма occurrences, сколько раз сработали правила
+    by_type: dict[str, int]
+
+
+class AttacksByHour(BaseModel):
+    days: int
+    tz_offset: int
+    total_incidents: int
+    peak_hour: int | None
+    hours: list[HourBucket]
+
+
+class ChannelLoad(BaseModel):
+    channel: int
+    events: int
+    share_percent: float
+    access_points: int  # разных MAC среди кадров Beacon
+    devices: int        # разных MAC всего
+    networks: int       # разных SSID
+    avg_rssi: float
+
+
+class ChannelStats(BaseModel):
+    minutes: int
+    total_events: int
+    busiest_channel: int | None
+    channels: list[ChannelLoad]

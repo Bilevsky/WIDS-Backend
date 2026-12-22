@@ -1,7 +1,7 @@
 """Системные уведомления Windows о новых оповещениях WIDS.
 
 Запускать на компьютере (НЕ в Docker):
-    python notifier/desktop_notifier.py
+    py notifier/desktop_notifier.py
 Пароль можно задать переменными окружения WIDS_USER и WIDS_PASSWORD,
 иначе скрипт спросит его при запуске.
 """

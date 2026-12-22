@@ -14,11 +14,12 @@ WIDS Backend (Wireless Intrusion Detection System) Серверная платф
 
 ## Запуск
 
-- Запустить проект: docker compose up --build
+- Запустить проект: docker compose up -d
 - Запустить эмулятор сенсоров: docker compose exec app python emulator/emulator.py
 - Атака: docker compose exec app python emulator/emulator.py --attack evil_twin --duration 20
 - Тесты: docker compose exec app pytest -v
-
+- Запуск оповещений о инцидентах: py notifier\desktop_notifier.py
+resolvid
 ## Тесты
 
 docker compose exec app pytest -v
@@ -73,3 +74,10 @@ docker compose exec app alembic upgrade head
 - Роли: Viewer (просмотр), Analyst (+ статусы и комментарии инцидентов), Admin (+ сенсоры, белый список, пользователи /users). Роль проверяется по базе при каждом запросе, отключённый пользователь теряет доступ сразу.
 - Автор комментария берётся из токена. Сенсоры по-прежнему авторизуются API-ключом.
 - Оповещения: при создании нового критического инцидента сервер кладёт оповещение в ленту (GET /alerts). Защита от спама: не более 1 оповещения в 5 минут на тип атаки и источник (ключ в Redis с временем жизни). Программа notifier/desktop_notifier.py на компьютере опрашивает ленту и показывает системные уведомления Windows.
+
+### Аналитика
+Раздел /stats (доступен всем ролям, включая Viewer). Все цифры считает СУБД с помощью агрегирующих функций (COUNT, COUNT DISTINCT, AVG, MIN, MAX, SUM, FILTER) и GROUP BY.
+- GET /stats/overview`: общая сводка (события, сенсоры, инциденты по статусам, типам и важности).
+- GET /stats/top-macs?hours=24&limit=10&frame_type=...`: топ «шумных» MAC-адресов с числом кадров, средним, максимальным и минимальным RSSI, числом видевших сенсоров и признаком наличия в белом списке.
+- GET /stats/attacks-by-hour?days=7&tz_offset=0: распределение инцидентов по часам суток (0-23), по типам, час пик. tz_offset задаёт сдвиг от UTC.
+- GET /stats/channels?minutes=60: загруженность каналов (число кадров, доля, точки доступа, устройства, сети, средний RSSI).

@@ -8,6 +8,7 @@ from app.routers import (
     alerts,
     incidents,
     sensors,
+    stats,
     telemetry,
     users,
     whitelist,
@@ -29,6 +30,7 @@ app.include_router(whitelist.router)
 app.include_router(telemetry.router)
 app.include_router(incidents.router)
 app.include_router(alerts.router)
+app.include_router(stats.router)
 
 @app.get("/health")
 async def health():
